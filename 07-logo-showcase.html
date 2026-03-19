@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logo Showcase | Three.js Playground</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow: hidden; background: #0a0a1a; }
+        canvas { display: block; }
+        .info {
+            position: absolute; top: 1rem; left: 1rem;
+            color: #fff; font-family: system-ui, sans-serif; font-size: 0.85rem;
+            background: rgba(0,0,0,0.7); padding: 0.6rem 1rem; border-radius: 8px;
+            pointer-events: none;
+        }
+        .info a { color: #4fc3f7; pointer-events: auto; }
+    </style>
+</head>
+<body>
+    <div class="info">
+        <a href="../index.html">&larr; Back</a> &nbsp;|&nbsp; Logo Showcase &mdash; drag to orbit, scroll to zoom
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three":         "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+            "lil-gui":       "https://cdn.jsdelivr.net/npm/lil-gui@0.19.2/dist/lil-gui.esm.min.js"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls }   from 'three/addons/controls/OrbitControls.js';
+        import { SVGLoader }       from 'three/addons/loaders/SVGLoader.js';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+        import GUI from 'lil-gui';
+
+        // ── SVG Sources ────────────────────────────────────────────────────────
+        const LOGOS = {
+            'InAdvance': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 716.62 155.7">
+  <g>
+    <path fill="#504a4a" d="M28.74,82.57V21.36h10.69v61.21h-10.69Z"/>
+    <path fill="#504a4a" d="M62.23,37.78v44.79h-10.18V27c0-3.96,2.1-6.4,5.47-6.4,1.6,0,2.95.59,4.54,2.19l43.18,42.86V20.86h10.18v56.08c0,4.04-2.19,6.4-5.3,6.4-1.77,0-3.37-.76-4.88-2.27l-43.01-43.28Z"/>
+  </g>
+  <g>
+    <path fill="#12aa4b" d="M187.62,19.97c-2.4,0-4.03,1.39-5.32,3.55l-35.88,60.26h12.45l28.32-48.31,13.9,23.55h-19.14l-5.15,8.92h29.53l9.36,15.84h13.13l-35.96-60.26c-1.29-2.16-2.83-3.55-5.24-3.55Z"/>
+    <path fill="#12aa4b" d="M273.37,20.84h-36.13v62.94h36.13c17.6,0,30.38-13.85,30.38-32.12s-12.79-30.82-30.38-30.82ZM273.37,72.78h-25.32V31.83h25.32c11.24,0,19.48,8.48,19.48,20.35s-8.24,20.61-19.48,20.61Z"/>
+    <path fill="#12aa4b" d="M371.74,20.84l-28.24,48.48-28.32-48.48h-13.3l35.88,60.26c1.29,2.17,2.92,3.55,5.32,3.55,2.23,0,3.95-1.38,5.24-3.55l35.96-60.26h-12.53Z"/>
+    <path fill="#12aa4b" d="M410.28,19.97c-2.4,0-4.03,1.39-5.32,3.55l-35.88,60.26h12.45l28.32-48.31,13.9,23.55h-19.14l-5.15,8.92h29.53l9.36,15.84h13.13l-35.96-60.26c-1.29-2.16-2.83-3.55-5.24-3.55Z"/>
+    <path fill="#12aa4b" d="M513.88,66.38l-44.03-44.07c-1.63-1.65-3-2.25-4.63-2.25-3.43,0-5.58,2.51-5.58,6.58v57.14h10.39v-46.06l43.86,44.5c1.54,1.56,3.18,2.34,4.98,2.34,3.18,0,5.41-2.42,5.41-6.58V20.32h-10.38v46.06Z"/>
+    <path fill="#12aa4b" d="M534.74,51.66c0,18.27,12.87,32.12,30.3,32.12h33.82v-11h-33.82c-11.24,0-19.4-8.74-19.4-20.61s8.24-20.35,19.4-20.35h33.82v-11h-33.82c-17.42,0-30.3,12.29-30.3,30.82Z"/>
+    <polygon fill="#12aa4b" points="620.23 72.78 620.23 31.83 620.23 31.83 620.23 20.84 609.42 20.84 609.42 83.78 665.21 83.78 665.21 72.78 620.23 72.78"/>
+    <polygon fill="#12aa4b" points="628.21 56.42 662.8 56.42 662.8 47.16 628.25 47.16 628.21 47.16 628.21 56.42"/>
+    <rect fill="#504a4a" x="628.25" y="20.84" width="36.87" height="11"/>
+  </g>
+</svg>`,
+
+            'Payva': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <path fill="#a00dff" d="M542.82,525.29c-15.53.16-28.81-5.91-39.47-17.1v67.16s-23.31-.01-23.31-.01v-112.08c.29-9.32,2.12-18.04,6.38-26.22,7.35-14.13,19.66-24.68,34.99-29.49,12.66-3.97,26.62-4.11,39.31-.08,19.72,6.27,34.89,22.2,39.85,42.3,3.28,13.28,2.22,27.57-3.01,40.11-5.61,13.44-15.7,23.82-28.76,29.96-8.19,3.85-16.91,5.31-25.99,5.44ZM579.52,465.02c0-21.12-17.12-38.24-38.24-38.24s-38.24,17.12-38.24,38.24,17.12,38.24,38.24,38.24,38.24-17.12,38.24-38.24Z"/>
+  <path fill="#a00dff" d="M1097.92,502.75c-4.57,6.4-9.49,11.58-16.12,15.56-7.61,4.72-16.24,6.77-25.26,6.98-8.65.07-16.99-1.17-24.82-4.84-14.75-6.9-25.72-19.45-30.94-34.94-3.76-11.16-4.47-23.28-1.71-34.83,4.87-20.34,20.08-36.66,40.01-43.11,12.76-4.13,26.82-4.01,39.59-.01,16.34,5.13,29.42,16.84,36.38,32.36,3.34,7.46,4.73,15.17,5.08,23.34v59.23s-22.13.01-22.13.01l-.08-19.75ZM1097.12,464.88c0-21.16-17.15-38.31-38.31-38.31s-38.31,17.15-38.31,38.31,17.15,38.31,38.31,38.31,38.31-17.15,38.31-38.31Z"/>
+  <path fill="#a00dff" d="M715.52,502.36c-9.78,14.2-23.27,22.02-40.59,22.48-8.34.22-16.39-.87-24.07-4.14-13.37-5.7-23.65-16.11-29.88-29.19-4.24-8.9-5.95-18.4-5.82-28.31.15-11.59,3.42-22.33,9.87-31.96,7.69-11.49,18.88-20.13,32.25-24.25,13.15-4.05,27.46-3.81,40.43.61,14.99,5.1,26.95,15.73,34.01,29.79,4.13,8.22,5.84,16.94,5.99,26.21v58.49s-22.07.03-22.07.03l-.11-19.77ZM714.76,464.48c0-21.15-17.15-38.3-38.3-38.3s-38.3,17.15-38.3,38.3,17.15,38.3,38.3,38.3,38.3-17.15,38.3-38.3Z"/>
+  <path fill="#a00dff" d="M935.59,525.51c-12.24.37-20.98-6.62-25.08-17.88l-37.18-100.23,24.91-.04,34.25,94.92c.82.8,1.72,1.05,2.9.92.81-.09,1.57-.98,2.1-2.15l53.63-146.43,24.65.09-57.72,154.28c-1.56,3.74-3.46,6.84-6.22,9.7-4.24,4.45-10.01,6.64-16.23,6.83Z"/>
+  <path fill="#a00dff" d="M824.61,509.72l-24.08,66.13h-22.97s18.14-50.86,18.14-50.86c-9.79-2.42-15.51-9.05-18.79-18.39l-36.79-99.2,24.89-.05,33.68,93.29c.25,1.63,1.14,2.45,2.43,2.58,1.51.14,2.71-.49,3.15-2.19l33.82-93.67,24.63.13-38.11,102.23Z"/>
+</svg>`
+        };
+
+        // ── Renderer ───────────────────────────────────────────────────────────
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type    = THREE.PCFSoftShadowMap;
+        renderer.toneMapping       = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        document.body.appendChild(renderer.domElement);
+
+        // ── Scene ──────────────────────────────────────────────────────────────
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a1a);
+        scene.fog = new THREE.Fog(0x0a0a1a, 12, 28);
+
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(new RoomEnvironment()).texture;
+        pmrem.dispose();
+
+        // ── Camera ─────────────────────────────────────────────────────────────
+        const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.01, 100);
+        camera.position.set(0, 0.3, 5);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance   = 1;
+        controls.maxDistance   = 20;
+
+        // ── Lights ─────────────────────────────────────────────────────────────
+        scene.add(new THREE.AmbientLight(0x202040, 2));
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 5);
+        keyLight.position.set(4, 6, 5);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x4fc3f7, 3);
+        rimLight.position.set(-5, 2, -4);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.PointLight(0xffd54f, 2, 14);
+        fillLight.position.set(0, -4, 3);
+        scene.add(fillLight);
+
+        // ── Floor + grid ───────────────────────────────────────────────────────
+        const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(30, 30),
+            new THREE.MeshStandardMaterial({ color: 0x080812, metalness: 0.6, roughness: 0.8 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -2.5;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        const grid = new THREE.GridHelper(28, 36, 0x222244, 0x111133);
+        grid.position.y = -2.501;
+        scene.add(grid);
+
+        // ── Logo group ─────────────────────────────────────────────────────────
+        const logoGroup = new THREE.Group();
+        scene.add(logoGroup);
+
+        const SVG_SCALE = 0.01;
+        let baseY = 0;
+
+        // Color map per logo — maps original SVG fill to material color
+        const LOGO_COLORS = {
+            'InAdvance': {
+                '#504a4a': '#888888',  // gray text → lighter gray for 3D
+                '#12aa4b': '#12aa4b',  // green stays green
+            },
+            'Payva': {
+                '#a00dff': '#a00dff',  // purple stays purple
+            }
+        };
+
+        // ── Params ─────────────────────────────────────────────────────────────
+        const params = {
+            logo:           'InAdvance',
+            depth:          0.30,
+            bevelEnabled:   true,
+            bevelThickness: 0.05,
+            bevelSize:      0.03,
+            bevelSegments:  6,
+            metalness:      0.55,
+            roughness:      0.25,
+            wireframe:      false,
+            useOriginalColors: true,
+            overrideColor:  '#4fc3f7',
+            autoRotate:     true,
+            speed:          0.006,
+            bobAmount:      0.06,
+        };
+
+        function parseSVG(svgString) {
+            return new SVGLoader().parse(svgString);
+        }
+
+        function buildLogo() {
+            // Dispose previous
+            while (logoGroup.children.length) {
+                const child = logoGroup.children[0];
+                child.geometry.dispose();
+                child.material.dispose();
+                logoGroup.remove(child);
+            }
+
+            const svgData = parseSVG(LOGOS[params.logo]);
+            const colorMap = LOGO_COLORS[params.logo] || {};
+            const depth = params.depth / SVG_SCALE;
+
+            svgData.paths.forEach((path) => {
+                const shapes = SVGLoader.createShapes(path);
+                if (shapes.length === 0) return;
+
+                // Determine color from SVG fill
+                let fillColor = params.overrideColor;
+                if (params.useOriginalColors && path.userData && path.userData.style && path.userData.style.fill) {
+                    const svgFill = path.userData.style.fill;
+                    fillColor = colorMap[svgFill] || svgFill;
+                }
+
+                shapes.forEach((shape) => {
+                    const geometry = new THREE.ExtrudeGeometry(shape, {
+                        depth,
+                        bevelEnabled:   params.bevelEnabled,
+                        bevelThickness: params.bevelThickness / SVG_SCALE,
+                        bevelSize:      params.bevelSize / SVG_SCALE,
+                        bevelSegments:  Math.round(params.bevelSegments),
+                        curveSegments:  16,
+                    });
+
+                    const material = new THREE.MeshStandardMaterial({
+                        color:           fillColor,
+                        metalness:       params.metalness,
+                        roughness:       params.roughness,
+                        wireframe:       params.wireframe,
+                        side:            THREE.DoubleSide,
+                        envMapIntensity: 1.2,
+                    });
+
+                    const mesh = new THREE.Mesh(geometry, material);
+                    mesh.castShadow    = true;
+                    mesh.receiveShadow = true;
+                    logoGroup.add(mesh);
+                });
+            });
+
+            // Scale and flip Y
+            logoGroup.scale.set(SVG_SCALE, -SVG_SCALE, SVG_SCALE);
+
+            // Center
+            const box = new THREE.Box3().setFromObject(logoGroup);
+            const c   = box.getCenter(new THREE.Vector3());
+            logoGroup.position.set(-c.x, -c.y, -c.z);
+            baseY = logoGroup.position.y;
+
+            // Reset rotation on logo switch
+            logoGroup.rotation.y = 0;
+        }
+
+        // ── GUI ────────────────────────────────────────────────────────────────
+        const gui = new GUI({ title: 'Logo Showcase', width: 260 });
+
+        gui.add(params, 'logo', Object.keys(LOGOS)).name('Logo').onChange(buildLogo);
+
+        const fE = gui.addFolder('Extrude');
+        fE.add(params, 'depth',          0.05, 1.5,  0.01 ).name('Depth'          ).onFinishChange(buildLogo);
+        fE.add(params, 'bevelEnabled'                      ).name('Bevel'          ).onChange(buildLogo);
+        fE.add(params, 'bevelThickness', 0.002, 0.2, 0.001).name('Bevel Thickness').onFinishChange(buildLogo);
+        fE.add(params, 'bevelSize',      0.001, 0.15,0.001).name('Bevel Size'     ).onFinishChange(buildLogo);
+        fE.add(params, 'bevelSegments',  1,     12,  1    ).name('Bevel Segments' ).onFinishChange(buildLogo);
+
+        const fM = gui.addFolder('Material');
+        fM.add(params, 'useOriginalColors').name('Use SVG Colors').onChange(buildLogo);
+        fM.addColor(params, 'overrideColor').name('Override Color').onChange(buildLogo);
+        fM.add(params, 'metalness', 0, 1, 0.01).name('Metalness').onChange(() => {
+            logoGroup.children.forEach(m => { m.material.metalness = params.metalness; });
+        });
+        fM.add(params, 'roughness', 0, 1, 0.01).name('Roughness').onChange(() => {
+            logoGroup.children.forEach(m => { m.material.roughness = params.roughness; });
+        });
+        fM.add(params, 'wireframe').name('Wireframe').onChange(() => {
+            logoGroup.children.forEach(m => { m.material.wireframe = params.wireframe; });
+        });
+
+        const fA = gui.addFolder('Animation');
+        fA.add(params, 'autoRotate').name('Auto Rotate');
+        fA.add(params, 'speed',     0, 0.03, 0.001).name('Speed');
+        fA.add(params, 'bobAmount', 0, 0.2,  0.01 ).name('Bob Amount');
+
+        // ── Init ───────────────────────────────────────────────────────────────
+        buildLogo();
+
+        // ── Animate ────────────────────────────────────────────────────────────
+        function animate() {
+            requestAnimationFrame(animate);
+            if (params.autoRotate) {
+                logoGroup.rotation.y += params.speed;
+                logoGroup.position.y  = baseY + Math.sin(Date.now() * 0.001) * params.bobAmount;
+            }
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // ── Resize ─────────────────────────────────────────────────────────────
+        addEventListener('resize', () => {
+            camera.aspect = innerWidth / innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(innerWidth, innerHeight);
+        });
+    </script>
+</body>
+</html>
